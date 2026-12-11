@@ -1,0 +1,14 @@
+apiVersion: meta.pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: crossplane-provider-consul
+  annotations:
+    meta.crossplane.io/maintainer: STASiAN
+    meta.crossplane.io/source: github.com/STASiAN/crossplane-provider-consul
+    meta.crossplane.io/license: Apache-2.0
+    meta.crossplane.io/description: |
+      Crossplane provider for HashiCorp Consul (ACL policies and tokens),
+      generated with upjet from the hashicorp/consul Terraform provider.
+spec:
+  capabilities:
+    - SafeStart

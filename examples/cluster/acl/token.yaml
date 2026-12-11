@@ -1,0 +1,16 @@
+apiVersion: acl.consul.crossplane.io/v1alpha1
+kind: Token
+metadata:
+  name: victoriametrics
+spec:
+  forProvider:
+    description: victoriametrics
+    local: true
+    policiesRefs:
+      - name: victoriametrics-ro
+  providerConfigRef:
+    name: default
+  # The token's secret ID is published as `attribute.secret_id`.
+  writeConnectionSecretToRef:
+    name: consul-token-victoriametrics
+    namespace: crossplane-system

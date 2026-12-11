@@ -1,0 +1,28 @@
+apiVersion: acl.consul.m.crossplane.io/v1alpha1
+kind: Policy
+metadata:
+  name: semaphores-rw
+  namespace: crossplane-system
+spec:
+  forProvider:
+    name: semaphores_rw
+    description: Cronjob semaphores read/write policy
+    rules: |
+      key_prefix "semaphores" {
+        policy = "write"
+      }
+
+      node_prefix "" {
+        policy = "read"
+      }
+
+      session_prefix "" {
+        policy = "write"
+      }
+
+      agent_prefix "" {
+        policy = "read"
+      }
+  providerConfigRef:
+    name: default
+    kind: ProviderConfig

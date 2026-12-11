@@ -1,0 +1,19 @@
+apiVersion: acl.consul.m.crossplane.io/v1alpha1
+kind: Token
+metadata:
+  name: semaphores
+  namespace: crossplane-system
+spec:
+  forProvider:
+    description: semaphores
+    local: true
+    # Policies are linked by name; policiesRefs resolves the names from
+    # Policy objects. Built-in policies are given by name in `policies`.
+    policiesRefs:
+      - name: semaphores-rw
+  providerConfigRef:
+    name: default
+    kind: ProviderConfig
+  # The token's secret ID is published as `attribute.secret_id`.
+  writeConnectionSecretToRef:
+    name: consul-token-semaphores

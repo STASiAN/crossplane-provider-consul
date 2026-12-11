@@ -1,0 +1,14 @@
+apiVersion: acl.consul.crossplane.io/v1alpha1
+kind: Policy
+metadata:
+  name: victoriametrics-ro
+spec:
+  forProvider:
+    name: victoriametrics_ro
+    description: Victoriametrics token read only policy
+    rules: |
+      agent_prefix "" {
+        policy = "read"
+      }
+  providerConfigRef:
+    name: default
