@@ -3,4 +3,4 @@ kind: Provider
 metadata:
   name: crossplane-provider-consul
 spec:
-  package: ghcr.io/stasian/crossplane-provider-consul:v0.1.0
+  package: xpkg.upbound.io/stasian/crossplane-provider-consul:v0.1.0

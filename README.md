@@ -21,7 +21,7 @@ kind: Provider
 metadata:
   name: crossplane-provider-consul
 spec:
-  package: ghcr.io/stasian/crossplane-provider-consul:v0.1.0
+  package: xpkg.upbound.io/stasian/crossplane-provider-consul:v0.1.0
 ```
 
 ## Configuration
@@ -185,9 +185,20 @@ match `TERRAFORM_PROVIDER_VERSION` in the [`Makefile`](Makefile), from which
 
 ## Releasing
 
+The package is published to
+`xpkg.upbound.io/stasian/crossplane-provider-consul`.
+
 Push a `v*` tag; the [`publish`](.github/workflows/publish.yml) workflow builds
 the multi-arch package and pushes it to
-`ghcr.io/stasian/crossplane-provider-consul`.
+`ghcr.io/stasian/crossplane-provider-consul` and, when the `XPKG_ACCESS_ID` and
+`XPKG_TOKEN` secrets are set, to `xpkg.upbound.io/stasian/crossplane-provider-consul`.
+To publish a locally built release with the Upbound CLI instead:
+
+```bash
+make -j2 build.all PLATFORMS="linux_amd64 linux_arm64"
+up xpkg push xpkg.upbound.io/stasian/crossplane-provider-consul:<tag> \
+  -f _output/xpkg/linux_amd64/crossplane-provider-consul-<tag>.xpkg,_output/xpkg/linux_arm64/crossplane-provider-consul-<tag>.xpkg
+```
 
 ## Licensing
 
