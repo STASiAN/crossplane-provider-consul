@@ -17,7 +17,7 @@ func TestProviderConfiguration(t *testing.T) {
 				"address":        " consul.example.com:443 ",
 				"scheme":         "https",
 				"datacenter":     "dc1",
-				"token":          "s3cr3t",
+				keyToken:         "s3cr3t",
 				"ca_pem":         "-----BEGIN CERTIFICATE-----\n",
 				"insecure_https": "false",
 				"ca_file":        "/ignored",
@@ -27,7 +27,7 @@ func TestProviderConfiguration(t *testing.T) {
 				"address":        "consul.example.com:443",
 				"scheme":         "https",
 				"datacenter":     "dc1",
-				"token":          "s3cr3t",
+				keyToken:         "s3cr3t",
 				"ca_pem":         "-----BEGIN CERTIFICATE-----\n",
 				"insecure_https": false,
 			},
@@ -37,11 +37,11 @@ func TestProviderConfiguration(t *testing.T) {
 			want:  map[string]any{"address": "127.0.0.1:8500", "insecure_https": true},
 		},
 		"MissingAddress": {
-			creds:   map[string]any{"token": "s3cr3t"},
+			creds:   map[string]any{keyToken: "s3cr3t"},
 			wantErr: true,
 		},
 		"WrongType": {
-			creds:   map[string]any{"address": "127.0.0.1:8500", "token": []any{"x"}},
+			creds:   map[string]any{"address": "127.0.0.1:8500", keyToken: []any{"x"}},
 			wantErr: true,
 		},
 	}
@@ -59,7 +59,7 @@ func TestProviderConfiguration(t *testing.T) {
 }
 
 func TestConfigureSDKProvider(t *testing.T) {
-	p, err := configureSDKProvider(t.Context(), map[string]any{"address": "127.0.0.1:8500", "token": "s3cr3t"})
+	p, err := configureSDKProvider(t.Context(), map[string]any{"address": "127.0.0.1:8500", keyToken: "s3cr3t"})
 	if err != nil {
 		t.Fatal(err)
 	}

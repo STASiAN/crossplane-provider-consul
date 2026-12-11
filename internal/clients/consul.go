@@ -36,6 +36,7 @@ const (
 	// Consul Terraform provider configuration attribute names.
 	keyAddress       = "address"
 	keyInsecureHTTPS = "insecure_https"
+	keyToken         = "token"
 )
 
 // stringKeys are the string attributes of the Consul Terraform provider that
@@ -46,7 +47,7 @@ var stringKeys = []string{
 	keyAddress,   // host:port of the Consul HTTP API, required
 	"scheme",     // http or https
 	"datacenter", // defaults to the datacenter of the agent
-	"token",      // ACL token, needs acl:write to manage ACLs
+	keyToken,     // ACL token, needs acl:write to manage ACLs
 	"http_auth",  // user[:password] for HTTP basic auth
 	"ca_pem",     // CA certificate to verify the server with
 	"cert_pem",   // client certificate for mTLS
