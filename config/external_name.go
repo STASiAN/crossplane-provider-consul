@@ -24,6 +24,16 @@ func ExternalNameConfigurations() config.ResourceOption {
 	return func(r *config.Resource) {
 		if e, ok := ExternalNameConfigs[r.Name]; ok {
 			r.ExternalName = e
+			// Consul assigns the ID, so it is known only once the object
+			// exists. Upjet's default asynchronous mode reports the creation
+			// as successful before that: if the provider stops in between,
+			// the ID is lost, a second Token is created (the first one stays
+			// valid and unmanaged) and a Policy hangs in Creating because its
+			// name is taken. In synchronous mode the ID is recorded as part
+			// of the creation, crossplane-runtime refuses to repeat an
+			// unfinished one, and errors show up in the Synced condition.
+			// ACL calls are fast, so there is nothing to gain from async.
+			r.UseAsync = false
 		}
 	}
 }

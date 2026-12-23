@@ -27,6 +27,9 @@ func TestProviderConfiguresEveryResource(t *testing.T) {
 					t.Errorf("%s is not configured", tf)
 					continue
 				}
+				if r.UseAsync {
+					t.Errorf("%s: must be synchronous, or a restart during creation loses the ID", tf)
+				}
 				if r.ShortGroup != gk.group || r.Kind != gk.kind {
 					t.Errorf("%s: got %s/%s, want %s/%s", tf, r.ShortGroup, r.Kind, gk.group, gk.kind)
 				}

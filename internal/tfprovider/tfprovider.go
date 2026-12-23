@@ -1,16 +1,22 @@
 // Package tfprovider embeds the HashiCorp Consul Terraform provider.
 //
 // The upstream provider is a Terraform Plugin SDKv2 provider. It is used as
-// is, except that consul_acl_token gets a computed, sensitive `secret_id`
-// attribute (see withSecretID), which upjet publishes as a connection detail.
+// is, with two exceptions:
+//   - consul_acl_token gets a computed, sensitive `secret_id` attribute (see
+//     withSecretID), which upjet publishes as a connection detail;
+//   - the ACL resources do not take an invalid provider token for a missing
+//     object (see withTokenCheck).
 package tfprovider
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-provider-consul/consul"
+	"github.com/pkg/errors"
 )
 
 const (
+	// ACLPolicy is the Terraform name of the ACL policy resource.
+	ACLPolicy = "consul_acl_policy"
 	// ACLToken is the Terraform name of the ACL token resource.
 	ACLToken = "consul_acl_token"
 	// aclTokenSecretID is the data source that reads the secret of a token.
@@ -31,7 +37,49 @@ func SDK() *schema.Provider {
 			withSecretID(r, ds)
 		}
 	}
+	for _, name := range []string{ACLPolicy, ACLToken} {
+		if r, ok := p.ResourcesMap[name]; ok {
+			withTokenCheck(r)
+		}
+	}
 	return p
+}
+
+// withTokenCheck makes a read fail, instead of reporting the object as
+// missing, when the provider's own ACL token is not valid.
+//
+// Consul answers "ACL not found" both for a missing object and for a request
+// made with an unknown (revoked, expired) token, and the upstream read takes
+// either for a missing object. Crossplane would then try to create the object
+// again and, worse, consider a deleted one gone: the managed resource would
+// disappear while the ACL token stays valid in Consul.
+func withTokenCheck(r *schema.Resource) {
+	read := r.Read                                          //nolint:staticcheck // the upstream resources use the deprecated CRUD functions
+	r.Read = func(d *schema.ResourceData, meta any) error { //nolint:staticcheck // see above
+		id := d.Id()
+		if err := read(d, meta); err != nil {
+			return err
+		}
+		if id == "" || d.Id() != "" {
+			return nil
+		}
+		return errors.Wrapf(checkToken(meta), "cannot tell whether %q exists: the ACL token of the provider is not usable", id)
+	}
+}
+
+// checkToken returns an error if Consul does not accept the ACL token the
+// provider is configured with.
+func checkToken(meta any) error {
+	cfg, ok := meta.(*consul.Config)
+	if !ok {
+		return errors.Errorf("unexpected provider meta %T", meta)
+	}
+	client, err := cfg.Client()
+	if err != nil {
+		return err
+	}
+	_, _, err = client.ACL().TokenReadSelf(nil)
+	return err
 }
 
 // withSecretID adds the token's secret to consul_acl_token.
