@@ -21,7 +21,7 @@ kind: Provider
 metadata:
   name: crossplane-provider-consul
 spec:
-  package: xpkg.upbound.io/stasian/crossplane-provider-consul:v0.1.0
+  package: xpkg.upbound.io/stasian/crossplane-provider-consul:v0.1.1
 ```
 
 ## Configuration
@@ -156,6 +156,17 @@ consul acl token list                              # AccessorID
 Without the annotation a `Policy` whose name is taken fails to be created
 (policy names are unique), and a `Token` is created anew.
 
+### Failure behaviour
+
+Both kinds are reconciled synchronously, so the ID Consul assigns is recorded
+as part of the creation and a restart of the provider in between does not
+create a second token.
+
+Consul answers `ACL not found` both for a missing object and for a request with
+a revoked or expired token. When an object looks missing, the provider checks
+its own token first: if that is not valid, the resource reports `Synced=False`
+instead of being recreated or, on deletion, considered gone.
+
 ## Adding resources
 
 Every Terraform resource of the provider is available to be generated:
@@ -185,13 +196,10 @@ match `TERRAFORM_PROVIDER_VERSION` in the [`Makefile`](Makefile), from which
 
 ## Releasing
 
-The package is published to
-`xpkg.upbound.io/stasian/crossplane-provider-consul`.
-
 Push a `v*` tag; the [`publish`](.github/workflows/publish.yml) workflow builds
-the multi-arch package and pushes it to
-`ghcr.io/stasian/crossplane-provider-consul` and, when the `XPKG_ACCESS_ID` and
-`XPKG_TOKEN` secrets are set, to `xpkg.upbound.io/stasian/crossplane-provider-consul`.
+the multi-arch package, pushes it to
+`xpkg.upbound.io/stasian/crossplane-provider-consul` with the `XPKG_ACCESS_ID`
+and `XPKG_TOKEN` secrets (an Upbound robot) and creates the GitHub release.
 To publish a locally built release with the Upbound CLI instead:
 
 ```bash
