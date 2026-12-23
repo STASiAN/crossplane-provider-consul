@@ -156,6 +156,12 @@ consul acl token list                              # AccessorID
 Without the annotation a `Policy` whose name is taken fails to be created
 (policy names are unique), and a `Token` is created anew.
 
+The ID must be a UUID; anything else, such as the `self` alias of the token a
+request is made with, is rejected. Note that adopting a `Token` publishes its
+secret as a connection detail and lets the resource change and delete it: the
+permission to create `Token` and `Policy` objects for a ProviderConfig amounts
+to ACL administration of that Consul cluster, including its existing tokens.
+
 ### Failure behaviour
 
 Both kinds are reconciled synchronously, so the ID Consul assigns is recorded

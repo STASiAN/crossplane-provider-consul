@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
@@ -124,5 +125,50 @@ func TestInvalidProviderToken(t *testing.T) {
 		if err := p.ResourcesMap[name].Read(d, p.Meta()); err == nil { //nolint:staticcheck // the upstream resources use the deprecated CRUD functions
 			t.Errorf("%s: read with a revoked token succeeded, want an error", name)
 		}
+	}
+}
+
+// TestInvalidID checks that an ID that is not a UUID, such as the "self"
+// alias of the provider's own token, is rejected before any request is made.
+func TestInvalidID(t *testing.T) {
+	requests := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"AccessorID": accessorID, "SecretID": secretID, "ID": accessorID})
+	}))
+	defer srv.Close()
+
+	p := SDK()
+	if diags := p.Configure(t.Context(), terraform.NewResourceConfigRaw(map[string]any{
+		"address": strings.TrimPrefix(srv.URL, "http://"),
+		"scheme":  "http",
+		"token":   providerToken,
+	})); diags.HasError() {
+		t.Fatalf("configure: %v", diags)
+	}
+	for _, name := range []string{ACLPolicy, ACLToken} {
+		r := p.ResourcesMap[name]
+		for _, id := range []string{"self", "../token/self", accessorID + "/clone", "6a1253d2"} {
+			for op, fn := range map[string]func(*schema.ResourceData, any) error{
+				"read":   r.Read,   //nolint:staticcheck // the upstream resources use the deprecated CRUD functions
+				"update": r.Update, //nolint:staticcheck // see above
+				"delete": r.Delete, //nolint:staticcheck // see above
+			} {
+				d := r.TestResourceData()
+				d.SetId(id)
+				if err := fn(d, p.Meta()); err == nil {
+					t.Errorf("%s: %s of ID %q succeeded, want an error", name, op, id)
+				}
+				if name == ACLToken {
+					if got := d.Get(attrSecretID); got != "" {
+						t.Errorf("%s: %s of ID %q set secret_id %q", name, op, id, got)
+					}
+				}
+			}
+		}
+	}
+	if requests != 0 {
+		t.Errorf("got %d requests for invalid IDs, want none", requests)
 	}
 }
