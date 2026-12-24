@@ -267,6 +267,9 @@ func resolveModern(ctx context.Context, crClient client.Client, mg resource.Mode
 	switch pc := pcObj.(type) {
 	case *namespacedv1beta1.ProviderConfig:
 		pcSpec = pc.Spec
+		if err := checkNamespacedSource(pcSpec.Credentials.Source); err != nil {
+			return nil, err
+		}
 		if pcSpec.Credentials.SecretRef != nil {
 			pcSpec.Credentials.SecretRef.Namespace = mg.GetNamespace()
 		}

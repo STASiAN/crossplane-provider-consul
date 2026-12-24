@@ -34,13 +34,13 @@ Terraform provider attributes:
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `address` | yes | `host:port` of the Consul HTTP API |
-| `scheme` | | `http` or `https` |
+| `scheme` | | `http` or `https`; defaults to `http`, which sends the token in clear text |
 | `datacenter` | | datacenter, defaults to the agent's |
 | `token` | | ACL token; needs `acl = "write"` to manage ACLs |
 | `http_auth` | | `user[:password]` for HTTP basic auth |
 | `ca_pem` | | PEM CA certificate to verify the server with |
 | `cert_pem`, `key_pem` | | client certificate and key for mTLS |
-| `insecure_https` | | skip TLS verification (`true`/`false`) |
+| `insecure_https` | | skip TLS verification (`true`/`false`); exposes the token to whoever can intercept the connection |
 | `namespace` | | Consul Enterprise namespace |
 
 Other keys are ignored. The file-based TLS attributes (`ca_file`, `cert_file`,
@@ -132,6 +132,10 @@ embedded provider adds a computed, sensitive `secret_id` attribute to
 read and update. Upjet publishes it as the connection detail
 `attribute.secret_id`, so `writeConnectionSecretToRef` puts the token in a
 Secret. Reading the secret needs `acl = "write"` for the provider's token.
+
+Do not run the provider with `--debug` in production: the debug log of a
+`Token` with a pending change that needs the token to be replaced (`local`,
+`expirationTime`, ...) can include the secret.
 
 ### References
 
